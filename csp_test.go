@@ -74,6 +74,23 @@ func TestFetchDomainsReadsHeadersAndMeta(t *testing.T) {
 	}
 }
 
+func TestFetchDomainsAcceptsUntrustedTLS(t *testing.T) {
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Security-Policy", "default-src https://tls.example;")
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer srv.Close()
+
+	got, err := fetchDomains(newHTTPClient(5), srv.URL)
+	if err != nil {
+		t.Fatalf("fetchDomains() error: %v", err)
+	}
+	want := []string{"tls.example"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("fetchDomains() = %#v, want %#v", got, want)
+	}
+}
+
 func TestFetchDomainsTimesOut(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		select {
