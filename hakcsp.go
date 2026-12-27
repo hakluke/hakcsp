@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"crypto/tls"
 	"flag"
 	"fmt"
 	"io"
@@ -46,8 +47,11 @@ func newHTTPClient(timeoutSeconds int) *http.Client {
 	if timeoutSeconds <= 0 {
 		timeoutSeconds = defaultTimeoutSeconds
 	}
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.TLSClientConfig = &tls.Config{InsecureSkipVerify: true}
 	return &http.Client{
-		Timeout: time.Duration(timeoutSeconds) * time.Second,
+		Timeout:   time.Duration(timeoutSeconds) * time.Second,
+		Transport: transport,
 	}
 }
 
